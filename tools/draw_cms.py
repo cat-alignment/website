@@ -294,7 +294,10 @@ PLAZA = ([step_left, step_bot_end]
 STEPS = ([(-10, 828), (150, 852)] + GRAVEL_EDGE + [(701, 845), (761, 857), (831, 868),
           STEP_TOP, (910, 877), (997, 890), (1107, 892), (1226, 894), (1240, 935)]
          + CIRCLE_EDGE[:-2] + [step_left])
-CIRCLE = ([(1226, 894), (1240, 935)] + CIRCLE_EDGE + [(1920, 1165), (1920, 956), (1668, 952), (1668, 894)])
+# Foot of the glazing to the right of the right drum, where it meets the pebbles.
+GLASS_FOOT = [(1668, 940), (1920, 942)]
+CIRCLE = ([(1226, 894), (1240, 935)] + CIRCLE_EDGE
+          + [(1920, 1165), (1920, GLASS_FOOT[1][1] + 2), (1668, GLASS_FOOT[0][1] + 2), (1668, 894)])
 
 out.append('<g mask="url(#ground)">')
 group("ground: plaza and path paving")
@@ -423,7 +426,8 @@ lantern(1097, 282, 40.7, 4.7, 296.8, 34, 3.2, 300.2, 25, 337, 39.4, "b", flue=No
 
 # ---------------------------------------------------------------- left pavilion
 group("left pavilion: brick storeys")
-path("M139 556V735M225 556V728", "b")
+# The piers stop on the terrace railing's mid-rail.
+path("M139 556V740.5M225 556V735", "b")
 path("M0 585.5H139M0 599H139M0 624.5H139M0 640H139M0 692H139M0 712H139", "b")
 path("M30 560H135V585.5M30 560V585.5M30 601H135V624.5M30 601V624.5M41 642H135V692M41 642V692", "b")
 path("M225 587H412M225 601H412M225 624.5H412M225 640H412M225 699H366M225 712H366", "b")
@@ -431,27 +435,29 @@ path("M241 560H405V587M241 560V587M260 603H405V624.5M260 603V624.5M252 642H397V6
 path("M0 541H420M0 556H416", "a")
 
 group("left pavilion: glazed storey under the canopy")
-path("M0 494H432", "a")
+path("M0 494H452", "a")
 for x in (30, 65, 100, 136.7, 209.4, 283.6, 351.6, 412.5):
     path(f"M{f(x)} 494V541", "b")
 
 group("left pavilion: canopy roof")
 # Ridge of the canopy, the near eave, and the underside — drawn as separate
 # strokes so they do not spike through each other at the hip.
-path("M0 453L149 441L266 429L489 441", "a")
+# The right-hand ends run on behind the curl of the curved roof, which hides them.
+path("M0 453L149 441L266 429L500 441.6", "a")
 # The near bay is a cross gable: its ridge runs forward to an apex, and the
 # gable's two rakes come down to the fascia on either side.
 path("M266 429L192 454", "a")
-path("M97 475.6L192 454L229 477L448 472.5", "a")
-path("M0 472.5L92 475.6L232.5 477L446 478", "b")
-path("M0 478L92 481L232 482.5L446 478", "c")
+path("M97 475.6L192 454L229 477L472 472", "a")
+path("M0 472.5L92 475.6L232.5 477L472 478", "b")
+path("M0 478L92 481L232 482.5L472 478", "c")
 
 group("left pavilion: top storey")
 head_l = [(45, 380), (223, 358)]
 sill_l = [(45, 419), (223, 404.5)]
-head_f = [(223, 358), (622, 377)]
+head_f = [(223, 358), (700, 380.7)]
 sill_f = [(223, 404.5), (500, 418), (560, 421)]
-path("M45 380L223 358L622 377M45 419L223 404.5L500 418L560 421M45 380V448M223 358V432", "a")
+# The head runs on behind the curved roof rather than stopping short of it.
+path("M45 380L223 358L700 380.7M45 419L223 404.5L500 418L560 421M45 380V448M223 358V432", "a")
 for x in (110.6, 142, 163.75, 201):
     path(f"M{f(x)} {f(at(head_l, x))}V{f(at(sill_l, x))}", "b")
 for x in (266, 288.7, 322.6, 381.2, 437.8, 488.6, 504, 541.5):
@@ -459,7 +465,8 @@ for x in (266, 288.7, 322.6, 381.2, 437.8, 488.6, 504, 541.5):
 
 group("left pavilion: main roof")
 path("M0 366L184 333L274 327.7M254 335L256 339L600 361.5L695 369.3L507.4 331.6", "a")
-path("M0 371.5L184 339M258 344L600 366L672 372", "b")
+# fascia, closed off at the corner where the eave meets the hip
+path("M0 371.5L184 339M258 344L600 366L690 373.5L695 369.3", "b")
 
 group("left pavilion: clerestory")
 path("M274 277V327.7M351 256V318M507.4 281V331.6", "a")
@@ -472,7 +479,7 @@ for x, y0, y1 in ((300, 306.5, 324.4), (325, 303, 321.3), (383, 302.3, 320.8), (
 
 group("left pavilion: lantern roof")
 path("M239 262.5L323 247.5L331 247M454 251.5L530 268.5L541.5 276", "a")
-path("M239 262.5L354 248.4L530 268.5M244.5 268L354 253.5L539.6 279L541.5 276", "a")
+path("M244.5 268L239 262.5L354 248.4L530 268.5M244.5 268L354 253.5L539.6 279L541.5 276", "a")
 path("M274 277L351 256L507.4 281", "b")
 
 group("left pavilion: lantern")
@@ -481,8 +488,11 @@ lantern(391.5, 167, 64.5, 9.5, 190, 53, 7.5, 197, 39, 249, 61.5, "a", flue=(375,
 # ---------------------------------------------------------------- terrace on the left
 group("terrace railing")
 path("M0 730L159 718L245 712L327 706.6L366 704M0 749.5L327 728.4L366 726", "b")
-path("M67 725V781M161 718V771M245 712V762M325 706.6V753", "b")
-path("M0 781L366 748", "a")
+terrace_top = [(0, 730), (159, 718), (245, 712), (327, 706.6), (366, 704)]
+terrace_edge = [(0, 781), (366, 748)]
+for x in (67, 161, 245, 325):
+    path(f"M{x} {f(at(terrace_top, x))}V{f(at(terrace_edge, x))}", "b")
+path(pl(terrace_edge), "a")
 
 # ---------------------------------------------------------------- grass roof, steps, railing
 
@@ -514,7 +524,7 @@ path(pl(slabs) + under(815, 1185) + "Z", "c", fill=True)
 
 group("roof railing")
 # Top rail along the ridge, and the handrail that runs down beside the steps.
-rail_a = [(665, 375.4), (753.4, 367.5), (803.6, 364.5), (863.3, 360), (911.7, 356.6), (1000.5, 352.2), (1098.5, 349.8)]
+rail_a = [(665.8, 375.3), (753.4, 367.5), (803.6, 364.5), (863.3, 360), (911.7, 356.6), (1000.5, 352.2), (1098.5, 349.8)]
 rail_b = [(1050.2, 324.4), (1076.9, 329.7), (1120, 337), (1157.6, 345.5), (1189.5, 352), (1221.7, 359),
           (1242.4, 365.2), (1278.5, 377.1), (1332.6, 395.3), (1363.4, 406.3), (1423, 429.9), (1450.3, 440.3),
           (1516.2, 469.8), (1620, 514), (1704, 544.2), (1791.2, 564.8), (1879.2, 573.6), (1920, 574.3)]
@@ -522,18 +532,24 @@ rail_b = [(1050.2, 324.4), (1076.9, 329.7), (1120, 337), (1157.6, 345.5), (1189.
 # One mid-rail under the ridge, ending where the ridge rail ends. Stair mid-rails
 # are omitted: at this scale they cut through the step outline and read as noise.
 path(sm([(866, 375.2), (900, 372.8), (1001.5, 368.3), (1076.8, 369.2), (1098.5, 369.6)]), "c")
+# The ridge rail starts from a tall post at its left end, and a raking end rail
+# runs from the top of that post down onto the roof.
+end_rail = [(612, 390.1), (686.6, 350.3)]
+path(pl(end_rail), "b")
+for x in (630.3, 665.8):
+    path(f"M{f(x)} {f(at(end_rail, x))}V{f(at(T, x))}", "c")
 # posts: ridge posts stand on the roof or its slabs; stair posts stop on the step ends
 for x in (706.9, 753, 803.6, 864.9, 929.8, 1001.5):
     foot = at(T, x) if x < 815 else at(slabs, x)
     path(f"M{f(x)} {f(at(rail_a, x))}V{f(foot)}", "c")
 # Stair posts stand on the tread (or landing) directly below them, so they
 # never pass through the step outline; past the last step they stand on the roof.
-for x in (1241.8, 1279.5, 1332.7, 1362.7, 1422, 1447, 1514.7, 1609.9, 1702.2, 1792.2, 1880.1):
+for x in (1241.8, 1279.5, 1332.7, 1362.7, 1422, 1447, 1514.7, 1532.5, 1609.9, 1619.5, 1702.2, 1792.2, 1880.1):
     path(f"M{f(x)} {f(at(rail_b, x))}V{f(min(at(steps, x), at(T, x)) if x < steps[-1][0] else at(T, x))}", "c")
 # The handrail's top end crosses in front of the middle lantern; these two posts
-# hold it up there, and without them the rail reads as a stray stroke.
-for x, foot in ((1076.9, 404), (1157.6, 424)):
-    path(f"M{f(x)} {f(at(rail_b, x))}V{foot}", "c")
+# hold it up there, standing on the slabs, and without them the rail reads as a stray stroke.
+for x in (1076.9, 1157.6):
+    path(f"M{f(x)} {f(at(rail_b, x))}V{f(at(slabs, x))}", "c")
 path(sm(rail_a), "b")
 path(sm(rail_b), "b")
 
@@ -541,8 +557,8 @@ path(sm(rail_b), "b")
 group("glazing under the roof")
 for x in (600.6, 647.5, 700, 762, 832.6, 911.5, 1000.6, 1094, 1198):
     path(f"M{f(x)} {f(at(B, x) - 20)}V{f(s_top(x))}", "b")
-for x in (1419, 1535, 1653, 1768, 1819, 1886):
-    path(f"M{x} {f(at(B, x) - 20)}V{f(950 if x > 1670 else 740)}", "b")
+for x in (1419, 1535, 1653, 1768, 1881):
+    path(f"M{x} {f(at(B, x) - 20)}V{f(at(GLASS_FOOT, x) if x > 1670 else 740)}", "b")
 path("M1668 802L1920 858M1668 836L1920 899", "b")
 
 # ---------------------------------------------------------------- the curved roof
@@ -620,7 +636,7 @@ while x < 1590:
 
 # ---------------------------------------------------------------- ground
 group("ground")
-path("M1668 950L1920 954", "a")
+path(pl(GLASS_FOOT), "a")
 path("M600 796L646.5 833", "b")
 # The paving itself is generated at the top of the file, under everything else.
 
