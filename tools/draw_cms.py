@@ -75,8 +75,26 @@ def segs_d(segs):
     return "".join("M" + " L".join(f"{f(x)} {f(y)}" for x, y in s) for s in segs)
 
 
-def lantern(cx, cap_y, cap_rx, cap_ry, d2_y, d2_rx, d2_ry, cone_top, cone_top_hw, cone_base, cone_base_hw, cls, flue=None, n_mull=3, tilt=(0, 0)):
-    """Glass cone lantern with two discs on top. tilt turns the cap and the lower disc (degrees)."""
+def sample(pts, n=12):
+    """Points along the Catmull-Rom spline sm(pts) draws, for at() lookups that follow the curve."""
+    res = [pts[0]]
+    for i in range(len(pts) - 1):
+        p0 = pts[i - 1] if i > 0 else pts[i]
+        p1, p2 = pts[i], pts[i + 1]
+        p3 = pts[i + 2] if i + 2 < len(pts) else pts[i + 1]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        for k in range(1, n + 1):
+            t = k / n
+            m = 1 - t
+            res.append(tuple(m ** 3 * a + 3 * m * m * t * b + 3 * m * t * t * c + t ** 3 * d
+                             for a, b, c, d in zip(p1, c1, c2, p2)))
+    return res
+
+
+def lantern(cx, cap_y, cap_rx, cap_ry, d2_y, d2_rx, d2_ry, cone_top, cone_top_hw, cone_base, cone_base_hw, cls, flue=None, n_mull=3, tilt=(0, 0), vents=()):
+    """Glass cone lantern with two discs on top. tilt turns the cap and the lower disc (degrees).
+    vents are round stacks standing on the cap, (left x, right x, top y), drawn back to front."""
     # cone
     sag = cap_ry * 0.7
     d = (f"M{f(cx - cone_base_hw)} {f(cone_base)}L{f(cx - cone_top_hw)} {f(cone_top)}"
@@ -104,6 +122,10 @@ def lantern(cx, cap_y, cap_rx, cap_ry, d2_y, d2_rx, d2_ry, cone_top, cone_top_hw
     if flue:
         x0, x1, y0 = flue
         path(f"M{f(x0)} {f(cap_y)}V{f(y0)}H{f(x1)}V{f(cap_y)}", "b")
+    for x0, x1, y0 in vents:
+        r, rv = (x1 - x0) / 2, (x1 - x0) * 0.13
+        path(f"M{f(x0)} {f(cap_y)}V{f(y0)}A{f(r)} {f(rv)} 0 0 0 {f(x1)} {f(y0)}V{f(cap_y)}Z", "b", fill=True)
+        ell(x0 + r, y0, r, rv, "b", fill=True)
     # cap
     if tilt[0]:
         out.append(f'<g transform="rotate({f(tilt[0])} {f(cx)} {f(cap_y)})">')
@@ -270,8 +292,19 @@ S1_TOP, S1_BOT, S2_TOP, S2_BOT = (0, 1030), (0, 1046), (0, 1122), (0, 1138)
 s1_end = meet_drain(S1_BOT, VB)
 s2_end = meet_drain(S2_TOP, VB)
 
-# Cobble steps: left edge of the stepped area, and the near edge of its lowest band.
-STEP_TOP, STEP_BOT = (840, 869.5), (552, 968)
+# Foot of the entrance glazing, from the left drum's return to the right drum.
+# In the photo it drops a step at the doors (x ~ 997); drawn as one smooth
+# curve, since the step only reads as a kink in the line.
+
+
+def front_foot(x):
+    return 894 - 1.8165e-4 * (1226 - x) ** 2
+
+
+FRONT_FOOT = [(x, front_foot(x)) for x in (646.5, 680, 720, 761, 800, 840, 880, 920, 960, 1000, 1050, 1107, 1160, 1226)]
+
+# Cobble steps: a point on the near edge of their lowest band.
+STEP_BOT = (552, 968)
 # Edge of the cobbled circle round the right drum, from the drum down past the frame.
 CIRCLE_EDGE = [(1300, 962), (1312, 985), (1305, 1010), (1280, 1035), (1240, 1060), (1195, 1090),
                (1160, 1125), (1130, 1165)]
@@ -288,11 +321,11 @@ GRAVEL = ([(-10, 782), (365.6, 748), (365.6, 781), (412.5, 796), (480, 801), (53
 # they are harder to see there, but they carry on). Their near edge runs on
 # towards the frame; behind them is the building and then the pebbles.
 step_left = (-10, toward(STEP_BOT, VS, -10))
+# The plaza in front of the cobble bands, and the path that runs off between the lawns.
 PLAZA = ([step_left, step_bot_end]
-         + CIRCLE_EDGE[-2:] + [(1150, drain(1150)), s2_end, (-10, toward(S2_TOP, VB, -10)),
-                                (-10, toward(S1_BOT, VB, -10)), s1_end, (-10, drain(-10))])
-STEPS = ([(-10, 828), (150, 852)] + GRAVEL_EDGE + [(701, 845), (761, 857), (831, 868),
-          STEP_TOP, (910, 877), (997, 890), (1107, 892), (1226, 894), (1240, 935)]
+         + CIRCLE_EDGE[-2:] + [(1150, drain(1150)), s2_end, s1_end, (-10, drain(-10))])
+PATH = [(-10, toward(S1_BOT, VB, -10)), s1_end, s2_end, (-10, toward(S2_TOP, VB, -10))]
+STEPS = ([(-10, 828), (150, 852)] + GRAVEL_EDGE[:-1] + FRONT_FOOT + [(1240, 935)]
          + CIRCLE_EDGE[:-2] + [step_left])
 # Foot of the glazing to the right of the right drum, where it meets the pebbles.
 GLASS_FOOT = [(1668, 940), (1920, 942)]
@@ -300,19 +333,19 @@ CIRCLE = ([(1226, 894), (1240, 935)] + CIRCLE_EDGE
           + [(1920, 1165), (1920, GLASS_FOOT[1][1] + 2), (1668, GLASS_FOOT[0][1] + 2), (1668, 894)])
 
 out.append('<g mask="url(#ground)">')
-group("ground: plaza and path paving")
+group("ground: path paving")
 # Sandstone slabs of mixed lengths, laid in courses that run with the path
 # (the long joints in the photo do too). One plan unit is one course wide; a
 # few of the short joints are left out so it reads as drawn, not ruled.
 P = proj(s1_end, VA, VB, -0.0205, 0.0157)
-u0, u1, v0, v1 = P.span(PLAZA)
+u0, u1, v0, v1 = P.span(PATH)
 joints, courses = [], []
 for u in range(int(u0) - 1, int(u1) + 2):
-    courses += clip(PLAZA, P(u, v0 - 1), P(u, v1 + 1))
+    courses += clip(PATH, P(u, v0 - 1), P(u, v1 + 1))
     v = v0 - rng.random() * 3
     while v < v1:
         if rng.random() > 0.15:
-            joints += clip(PLAZA, P(u, v), P(u + 1, v))
+            joints += clip(PATH, P(u, v), P(u + 1, v))
         v += rng.choice((1.5, 2, 2, 2.5, 3))
 path(segs_d(courses), "g")
 path(segs_d(joints), "g")
@@ -356,6 +389,26 @@ for k in range(6):
             joints += clip(STEPS, S(u, v + 0.25), S(u, v + 0.75))
             u += rng.choice((1.5, 2, 2.5, 3))
 path(segs_d(bands), "k")
+path(segs_d(joints), "g")
+
+group("ground: plaza paving")
+# The slabs in front of the bands are laid on the same grid as the slabs
+# between them: rows one slab deep running along the bands, with staggered
+# joints across. (Laid along the path instead, they cut across the rows in the
+# photo and broke off hard against the nearest band.)
+pu0, pu1, pv0, _ = S.span(PLAZA)
+rows, joints = [], []
+k = 1
+while -k + 1 > pv0:
+    top, bot = min(-k + 1, BAND - 0.12), -k
+    rows += clip(PLAZA, S(pu0 - 1, bot), S(pu1 + 1, bot))
+    u = pu0 - rng.random() * 2
+    while u < pu1:
+        if rng.random() > 0.12:
+            joints += clip(PLAZA, S(u, bot), S(u, top))
+        u += rng.choice((1.5, 2, 2.5, 3))
+    k += 1
+path(segs_d(rows), "g")
 path(segs_d(joints), "g")
 
 group("ground: cobbled circle round the benches")
@@ -405,7 +458,9 @@ group("middle pavilion")
 # main roof below the lantern storey: near hip, far hip, then the eave (drawn
 # once each — a single out-and-back path used to double itself here).
 path("M1100 385.5L1104.6 404.8", "b")
-path("M1173 391L1214.4 398.9L1281 412.8L1350.4 419", "b")
+# The far hip meets the eave at x = 1281; carried on to the corner it ran a
+# pixel or two off the eave and drew a long spike out over the steps.
+path("M1173 391L1214.4 398.9L1281 414.6", "b")
 path("M1104.6 404.8L1170 405.4L1214.4 408L1281 414.6L1350.4 419", "b")
 # fascia, closed off at the far corner so the hip and eave don't end in a spike
 path("M1108 409L1170 410L1350.4 423V419", "c")
@@ -428,9 +483,10 @@ lantern(1097, 282, 40.7, 4.7, 296.8, 34, 3.2, 300.2, 25, 337, 39.4, "b", flue=No
 group("left pavilion: brick storeys")
 # The piers stop on the terrace railing's mid-rail.
 path("M139 556V740.5M225 556V735", "b")
-path("M0 585.5H139M0 599H139M0 624.5H139M0 640H139M0 692H139M0 712H139", "b")
+# The stone bands run right across the brickwork between the piers, as in the
+# photo; stopping them at the piers left a tall blank panel there.
+path("M0 585.5H139L225 587H412M0 599H139L225 601H412M0 624.5H412M0 640H412M0 692H366M0 712H366", "b")
 path("M30 560H135V585.5M30 560V585.5M30 601H135V624.5M30 601V624.5M41 642H135V692M41 642V692", "b")
-path("M225 587H412M225 601H412M225 624.5H412M225 640H412M225 699H366M225 712H366", "b")
 path("M241 560H405V587M241 560V587M260 603H405V624.5M260 603V624.5M252 642H397V692M252 642V692", "b")
 path("M0 541H420M0 556H416", "a")
 
@@ -464,9 +520,10 @@ for x in (266, 288.7, 322.6, 381.2, 437.8, 488.6, 504, 541.5):
     path(f"M{f(x)} {f(at(head_f, x))}V{f(at(sill_f, x))}", "b")
 
 group("left pavilion: main roof")
-path("M0 366L184 333L274 327.7M254 335L256 339L600 361.5L695 369.3L507.4 331.6", "a")
-# fascia, closed off at the corner where the eave meets the hip
-path("M0 371.5L184 339M258 344L600 366L690 373.5L695 369.3", "b")
+# Both eaves run from the near corner at (184, 333), and the fascia turns that
+# corner unbroken (it used to stop short of it, leaving a hook on the right eave).
+path("M0 366L184 333L274 327.7M184 333L600 361.5L695 369.3L507.4 331.6", "a")
+path("M0 371.5L184 339L600 366L690 373.5L695 369.3", "b")
 
 group("left pavilion: clerestory")
 path("M274 277V327.7M351 256V318M507.4 281V331.6", "a")
@@ -478,12 +535,17 @@ for x, y0, y1 in ((300, 306.5, 324.4), (325, 303, 321.3), (383, 302.3, 320.8), (
     path(f"M{x} {f(y0)}V{f(y1)}", "b")
 
 group("left pavilion: lantern roof")
-path("M239 262.5L323 247.5L331 247M454 251.5L530 268.5L541.5 276", "a")
+# (The near-left hip is left out: it ran a pixel or two off the eave and made
+# the roof's left corner into a beak.)
+path("M454 251.5L530 268.5L541.5 276", "a")
 path("M244.5 268L239 262.5L354 248.4L530 268.5M244.5 268L354 253.5L539.6 279L541.5 276", "a")
 path("M274 277L351 256L507.4 281", "b")
 
 group("left pavilion: lantern")
-lantern(391.5, 167, 64.5, 9.5, 190, 53, 7.5, 197, 39, 249, 61.5, "a", flue=(375, 413.5, 135), n_mull=5, tilt=(3.5, 1.5))
+# The discs are drawn level (the photo's lens tips them), and the two round vent
+# stacks on the cap are drawn as such rather than as an empty box.
+lantern(391.5, 167, 64.5, 9.5, 190, 53, 7.5, 197, 39, 249, 61.5, "a", n_mull=5,
+        vents=((372.5, 386, 141), (388.5, 408.5, 136)))
 
 # ---------------------------------------------------------------- terrace on the left
 group("terrace railing")
@@ -504,8 +566,10 @@ def under(x0, x1):
 
 
 group("grass roof")
-grass = [(1316, 462), (1351, 467), (1407, 477.7), (1431, 484), (1494, 495), (1535, 500), (1592, 507.5),
-         (1620, 519), (1660, 530), (1700, 540), (1724, 547.5), (1762, 562), (1796, 584), (1808, 606), (1815, 634)]
+# Where the hill's top runs along just under the handrail it is kept within the
+# rail's halo, so it reads as hidden behind the rail rather than as a stray dash.
+grass = [(1316, 462), (1351, 467), (1407, 477.7), (1431, 484), (1494, 495), (1535, 500), (1592, 505),
+         (1620, 516), (1660, 530), (1700, 540), (1724, 547.5), (1762, 562), (1796, 584), (1808, 606), (1815, 634)]
 path(sm(grass) + under(1316, 1815) + "Z", "b", fill=True)
 
 group("stone steps")
@@ -525,16 +589,22 @@ path(pl(slabs) + under(815, 1185) + "Z", "c", fill=True)
 group("roof railing")
 # Top rail along the ridge, and the handrail that runs down beside the steps.
 rail_a = [(665.8, 375.3), (753.4, 367.5), (803.6, 364.5), (863.3, 360), (911.7, 356.6), (1000.5, 352.2), (1098.5, 349.8)]
-rail_b = [(1050.2, 324.4), (1076.9, 329.7), (1120, 337), (1157.6, 345.5), (1189.5, 352), (1221.7, 359),
-          (1242.4, 365.2), (1278.5, 377.1), (1332.6, 395.3), (1363.4, 406.3), (1423, 429.9), (1450.3, 440.3),
+# The handrail starts at the first stair post. In the photo it runs on up past
+# the middle lantern, but traced that way it reads as a stick through the lantern.
+rail_b = [(1241.8, 365), (1278.5, 377.1), (1332.6, 395.3), (1363.4, 406.3), (1423, 429.9), (1450.3, 440.3),
           (1516.2, 469.8), (1620, 514), (1704, 544.2), (1791.2, 564.8), (1879.2, 573.6), (1920, 574.3)]
 
 # One mid-rail under the ridge, ending where the ridge rail ends. Stair mid-rails
 # are omitted: at this scale they cut through the step outline and read as noise.
 path(sm([(866, 375.2), (900, 372.8), (1001.5, 368.3), (1076.8, 369.2), (1098.5, 369.6)]), "c")
 # The ridge rail starts from a tall post at its left end, and a raking end rail
-# runs from the top of that post down onto the roof.
-end_rail = [(612, 390.1), (686.6, 350.3)]
+# runs from the top of that post down onto the roof. (In the photo the rail
+# overshoots the post into the air; stopped at the post it no longer tangles
+# with the roofs behind.)
+end_rail = [(612, 390.1), (665.8, 361.4)]
+# The rails pass in front of the roofs, steps and grass behind them: a white
+# halo under each rail breaks the lines it crosses, so the rail reads as in front.
+out.append(f'<path d="{pl(end_rail)}{sm(rail_b)}" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>')
 path(pl(end_rail), "b")
 for x in (630.3, 665.8):
     path(f"M{f(x)} {f(at(end_rail, x))}V{f(at(T, x))}", "c")
@@ -546,10 +616,6 @@ for x in (706.9, 753, 803.6, 864.9, 929.8, 1001.5):
 # never pass through the step outline; past the last step they stand on the roof.
 for x in (1241.8, 1279.5, 1332.7, 1362.7, 1422, 1447, 1514.7, 1532.5, 1609.9, 1619.5, 1702.2, 1792.2, 1880.1):
     path(f"M{f(x)} {f(at(rail_b, x))}V{f(min(at(steps, x), at(T, x)) if x < steps[-1][0] else at(T, x))}", "c")
-# The handrail's top end crosses in front of the middle lantern; these two posts
-# hold it up there, standing on the slabs, and without them the rail reads as a stray stroke.
-for x in (1076.9, 1157.6):
-    path(f"M{f(x)} {f(at(rail_b, x))}V{f(at(slabs, x))}", "c")
 path(sm(rail_a), "b")
 path(sm(rail_b), "b")
 
@@ -580,7 +646,9 @@ for x in range(668, 1900, 62):
 group("screens")
 
 
-path(f"M520 {f(s_top(520) - 1)}L1300 {f(s_top(1300) - 1)}M520 {f(s_top(520) + 7)}L1300 {f(s_top(1300) + 7)}", "b")
+# The rail along the tops of the screens, filled so the curl of the roof,
+# which it passes in front of, goes behind it rather than through it.
+path(pl([(520, s_top(520) - 1), (1300, s_top(1300) - 1), (1300, s_top(1300) + 7), (520, s_top(520) + 7)], True), "b", fill=True)
 for x0, x1 in ((522, 549), (553, 585), (589, 630), (633, 682.6), (690.5, 742.8), (750.6, 815.5), (823, 895),
                (903, 983.7), (991, 1083), (1088, 1187), (1196.5, 1297.5)):
     path(pl([(x0, s_top(x0) + 7), (x1, s_top(x1) + 7), (x1, s_bot(x1)), (x0, s_bot(x0))], True), "a", fill=True)
@@ -589,12 +657,13 @@ for x0, x1 in ((522, 549), (553, 585), (589, 630), (633, 682.6), (690.5, 742.8),
 group("entrance front")
 beam_t = [(560, 662), (980, 707), (1226, 727)]
 beam_b = [(560, 675), (980, 721), (1226, 741)]
-# The glazing meets the paving almost level across the doors (it used to kink up here).
-ground = [(646.5, 833), (701, 845), (761, 857), (831, 868), (910, 877), (997, 890), (1107, 892), (1226, 894)]
 path(pl(beam_t) + "M" + pl(beam_b)[1:], "a")
-path(pl(ground), "a")
+path(pl(FRONT_FOOT), "a")
 for x in (646.5, 701, 761, 831, 910, 997, 1107):
-    path(f"M{f(x)} {f(at(beam_b, x))}V{f(at(ground, x))}", "b")
+    path(f"M{f(x)} {f(at(beam_b, x))}V{f(front_foot(x))}", "b")
+# Left of the doors the glazing turns back to meet the left drum; a mullion in
+# that return shows it is glass (left blank it read as a solid white wall).
+path(f"M623 {f(at(beam_b, 623))}V{f(796 + (623 - 600) * 37 / 46.5)}", "b")
 
 # ---------------------------------------------------------------- left drum
 group("left drum")
@@ -615,16 +684,21 @@ path("M389 668V790", "b")
 
 # ---------------------------------------------------------------- right drum
 group("right drum")
-r_base = [(1222, 923), (1251, 945), (1295, 960.5), (1357, 976), (1402, 986), (1500, 993), (1597, 985), (1631, 975), (1668, 964)]
+# The foot of the drum, one smooth curve: steepest at the left end and flattening
+# out through its lowest point (it used to kink at both ends and bulge at x ~ 1380).
+r_base = [(1222, 923), (1240, 937.5), (1270, 951.5), (1321, 967), (1402, 983.5), (1460, 989.5),
+          (1521, 989), (1597, 982.5), (1632, 973.5), (1668, 963)]
+base = sample(r_base)
 path("M1222 733V923" + sm_tail(r_base) + "V746Z", "a", fill=True)
 ell(1446, 737, 226, 30, "a", fill=True, rot=1.7)
 out.append('<path class="a" transform="rotate(1.7 1446 737)" d="M1220 737v9a226 30 0 0 0 452 0v-9"/>')
-path("M1321 766V964M1402 772V986M1631 760V975", "b")
-# Head and sill as polylines so the mullions (which use linear at()) meet them flush.
+path(f"M1321 766V{f(at(base, 1321))}M1402 772V{f(at(base, 1402))}M1631 760V{f(at(base, 1631))}", "b")
+# Head and sill as polylines so the mullions (which use linear at()) meet them flush;
+# the sill is the drum's foot.
 g_top = [(1403.7, 814), (1450, 816.5), (1500, 818), (1550, 817.8), (1597.3, 817)]
-g_bot = [(1403.7, 987.7), (1450, 990.5), (1500, 992), (1550, 988.5), (1597.3, 984.6)]
-path(pl(g_top) + "M" + pl(g_bot)[1:], "b")
-path("M1597.3 817V984.6M1403.7 814V987.7", "b")
+g_bot = [q for q in base if 1403.7 <= q[0] <= 1597.3]
+path(f"M1597.3 817V{f(at(base, 1597.3))}M1403.7 814V{f(at(base, 1403.7))}", "b")
+path(pl(g_top), "b")
 # Transoms between the right mullion and the far post.
 path("M1597.3 872L1631 868M1597.3 928L1631 923", "c")
 # Top rail continues to the far post above the open light.
